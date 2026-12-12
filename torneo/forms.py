@@ -1,5 +1,6 @@
 from django import forms
-from .models import Partido, Equipo
+from django.forms import inlineformset_factory
+from .models import Partido, Equipo, Jugador, EstadisticaJugador
 
 
 class PartidoManualForm(forms.ModelForm):
@@ -47,3 +48,43 @@ class ResultadoForm(forms.ModelForm):
             'goles_visitante': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
             'jugado': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+class JugadorForm(forms.ModelForm):
+    class Meta:
+        model = Jugador
+        fields = ['nombre', 'dorsal', 'posicion']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nombre completo'}),
+            'dorsal': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 99}),
+            'posicion': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+
+class EstadisticaJugadorForm(forms.ModelForm):
+    class Meta:
+        model = EstadisticaJugador
+        fields = ['jugador', 'goles', 'asistencias', 'tarjetas_amarillas', 'tarjetas_rojas']
+        widgets = {
+            'jugador': forms.Select(attrs={'class': 'form-select form-select-sm'}),
+            'goles': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'min': 0}),
+            'asistencias': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'min': 0}),
+            'tarjetas_amarillas': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'min': 0}),
+            'tarjetas_rojas': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'min': 0}),
+        }
+
+    def __init__(self, *args, partido=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if partido:
+            # Filtra el selector para mostrar solo jugadores de los dos equipos del partido
+            self.fields['jugador'].queryset = Jugador.objects.filter(
+                equipo__in=[partido.equipo_local, partido.equipo_visitante]
+            ).select_related('equipo').order_by('equipo__nombre', 'nombre')
+
+
+EstadisticaFormSet = inlineformset_factory(
+    Partido,
+    EstadisticaJugador,
+    form=EstadisticaJugadorForm,
+    extra=4,
+    can_delete=True,
+)

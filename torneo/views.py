@@ -1,9 +1,10 @@
 from collections import defaultdict
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
-from .models import Torneo, Partido
+from django.db.models import Sum, Q
+from .models import Torneo, Equipo, Partido
 from .services import obtener_tabla_posiciones, obtener_tabla_goleadores
-from .forms import PartidoManualForm, ResultadoForm
+from .forms import PartidoManualForm, ResultadoForm, JugadorForm, EstadisticaFormSet
 
 
 def inicio(request):
@@ -62,16 +63,63 @@ def registrar_resultado(request, partido_id):
 
     if request.method == 'POST':
         form = ResultadoForm(request.POST, instance=partido)
-        if form.is_valid():
+        formset = EstadisticaFormSet(
+            request.POST,
+            instance=partido,
+            form_kwargs={'partido': partido}
+        )
+        if form.is_valid() and formset.is_valid():
             form.save()
-            messages.success(request, f"Resultado actualizado: {partido.equipo_local} {partido.goles_local} - {partido.goles_visitante} {partido.equipo_visitante}")
+            formset.save()
+            messages.success(
+                request,
+                f"Resultado y estadísticas guardados: {partido.equipo_local} {partido.goles_local} - {partido.goles_visitante} {partido.equipo_visitante}"
+            )
             return redirect(f"/?torneo={partido.torneo.id}")
     else:
         form = ResultadoForm(instance=partido)
+        formset = EstadisticaFormSet(
+            instance=partido,
+            form_kwargs={'partido': partido}
+        )
 
-    return render(request, 'torneo/partido_form.html', {
+    return render(request, 'torneo/resultado_form.html', {
         'form': form,
-        'torneo': partido.torneo,
+        'formset': formset,
         'partido': partido,
-        'titulo': f"Resultado J{partido.jornada}: {partido.equipo_local} vs {partido.equipo_visitante}",
+        'torneo': partido.torneo,
+    })
+
+
+def detalle_equipo(request, equipo_id):
+    equipo = get_object_or_404(Equipo, id=equipo_id)
+
+    if request.method == 'POST':
+        jugador_form = JugadorForm(request.POST)
+        if jugador_form.is_valid():
+            jugador = jugador_form.save(commit=False)
+            jugador.equipo = equipo
+            jugador.save()
+            messages.success(request, f"Jugador {jugador.nombre} agregado a {equipo.nombre}.")
+            return redirect('detalle_equipo', equipo_id=equipo.id)
+    else:
+        jugador_form = JugadorForm()
+
+    filtro_jugado = Q(estadisticas__partido__jugado=True)
+    jugadores = equipo.jugadores.annotate(
+        total_goles=Sum('estadisticas__goles', filter=filtro_jugado, default=0),
+        total_asistencias=Sum('estadisticas__asistencias', filter=filtro_jugado, default=0),
+        total_amarillas=Sum('estadisticas__tarjetas_amarillas', filter=filtro_jugado, default=0),
+        total_rojas=Sum('estadisticas__tarjetas_rojas', filter=filtro_jugado, default=0),
+    ).order_by('dorsal', 'nombre')
+
+    partidos = Partido.objects.filter(
+        Q(equipo_local=equipo) | Q(equipo_visitante=equipo)
+    ).select_related('equipo_local', 'equipo_visitante').order_by('jornada', 'fecha')
+
+    return render(request, 'torneo/detalle_equipo.html', {
+        'equipo': equipo,
+        'jugadores': jugadores,
+        'partidos': partidos,
+        'jugador_form': jugador_form,
     })

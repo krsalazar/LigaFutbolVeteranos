@@ -62,8 +62,10 @@
                                 {% if fila.equipo.escudo %}
                                     <img src="{{ fila.equipo.escudo.url }}" alt="" width="24" height="24" class="me-2 rounded-circle object-fit-cover">
                                 {% endif %}
-                                {{ fila.equipo.nombre }}
-                            </td>
+                                <a href="{% url 'detalle_equipo' fila.equipo.id %}" class="text-decoration-none fw-semibold text-dark">
+                                    {{ fila.equipo.nombre }}
+                                </a>
+                            </td>                            
                             <td class="text-center">{{ fila.pj }}</td>
                             <td class="text-center">{{ fila.pg }}</td>
                             <td class="text-center">{{ fila.pe }}</td>

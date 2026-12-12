@@ -1,0 +1,101 @@
+{% extends 'torneo/base.html' %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-3">
+        {% if equipo.escudo %}
+            <img src="{{ equipo.escudo.url }}" alt="{{ equipo.nombre }}" width="56" height="56" class="rounded-circle object-fit-cover border">
+        {% endif %}
+        <div>
+            <h2 class="mb-0 fw-bold">{{ equipo.nombre }}</h2>
+            <small class="text-muted">{{ equipo.torneo.nombre }}</small>
+        </div>
+    </div>
+    <a href="/?torneo={{ equipo.torneo.id }}" class="btn btn-outline-secondary btn-sm">← Volver al Torneo</a>
+</div>
+
+<div class="row g-4">
+    <!-- Plantilla y Estadísticas -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white fw-bold">Plantilla de Jugadores</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center">#</th>
+                            <th>Nombre</th>
+                            <th>Posición</th>
+                            <th class="text-center">Goles</th>
+                            <th class="text-center">Asist.</th>
+                            <th class="text-center">TA</th>
+                            <th class="text-center">TR</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for j in jugadores %}
+                        <tr>
+                            <td class="text-center fw-bold">{{ j.dorsal|default:"-" }}</td>
+                            <td>{{ j.nombre }}</td>
+                            <td><span class="badge bg-secondary">{{ j.get_posicion_display }}</span></td>
+                            <td class="text-center fw-bold">{{ j.total_goles }}</td>
+                            <td class="text-center">{{ j.total_asistencias }}</td>
+                            <td class="text-center">{{ j.total_amarillas }}</td>
+                            <td class="text-center">{{ j.total_rojas }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center py-4 text-muted">Este equipo aún no tiene jugadores registrados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Historial de Partidos -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white fw-bold">Partidos del Equipo</div>
+            <ul class="list-group list-group-flush">
+                {% for p in partidos %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="badge bg-light text-dark border">J{{ p.jornada }}</span>
+                    <span class="flex-grow-1 text-center">
+                        <strong>{{ p.equipo_local.nombre }}</strong>
+                        {% if p.jugado %}
+                            <span class="badge bg-primary mx-2">{{ p.goles_local }} - {{ p.goles_visitante }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary mx-2">vs</span>
+                        {% endif %}
+                        <strong>{{ p.equipo_visitante.nombre }}</strong>
+                    </span>
+                    <a href="{% url 'registrar_resultado' p.id %}" class="btn btn-outline-primary btn-sm">Ver / Editar</a>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-muted py-3">Sin partidos programados.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Formulario rápido para agregar jugador -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white fw-bold">+ Agregar Jugador</div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in jugador_form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-success w-100">Registrar Jugador</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

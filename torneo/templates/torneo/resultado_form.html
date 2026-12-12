@@ -1,0 +1,92 @@
+{% extends 'torneo/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white fw-bold">
+                Jornada {{ partido.jornada }} — {{ partido.equipo_local.nombre }} vs {{ partido.equipo_visitante.nombre }}
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <!-- Marcador del Partido -->
+                    <h5 class="fw-bold mb-3">Marcador Final</h5>
+                    <div class="row align-items-center text-center bg-light p-3 rounded mb-4">
+                        <div class="col-md-4 fw-bold fs-5">{{ partido.equipo_local.nombre }}</div>
+                        <div class="col-md-2 my-2">
+                            {{ form.goles_local }}
+                        </div>
+                        <div class="col-md-2 my-2">
+                            {{ form.goles_visitante }}
+                        </div>
+                        <div class="col-md-4 fw-bold fs-5">{{ partido.equipo_visitante.nombre }}</div>
+                        <div class="col-12 mt-3">
+                            <div class="form-check d-inline-block">
+                                {{ form.jugado }}
+                                <label class="form-check-label fw-semibold" for="{{ form.jugado.id_for_label }}">
+                                    Marcar partido como jugado (actualiza la tabla de posiciones)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estadísticas Individuales -->
+                    <h5 class="fw-bold mb-2">Estadísticas Individuales</h5>
+                    <p class="text-muted small mb-3">
+                        Registra goles, asistencias y tarjetas de los jugadores participantes. Si necesitas más filas, guarda y vuelve a entrar a editar.
+                    </p>
+
+                    {{ formset.management_form }}
+                    {% if formset.non_form_errors %}
+                        <div class="alert alert-danger">{{ formset.non_form_errors }}</div>
+                    {% endif %}
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="min-width: 220px;">Jugador</th>
+                                    <th class="text-center" style="width: 90px;">Goles</th>
+                                    <th class="text-center" style="width: 90px;">Asist.</th>
+                                    <th class="text-center" style="width: 90px;">TA</th>
+                                    <th class="text-center" style="width: 90px;">TR</th>
+                                    <th class="text-center" style="width: 80px;">Eliminar</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for subform in formset %}
+                                <tr>
+                                    <td>
+                                        {{ subform.id }}
+                                        {{ subform.jugador }}
+                                        {% if subform.jugador.errors %}
+                                            <div class="text-danger small">{{ subform.jugador.errors }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ subform.goles }}</td>
+                                    <td>{{ subform.asistencias }}</td>
+                                    <td>{{ subform.tarjetas_amarillas }}</td>
+                                    <td>{{ subform.tarjetas_rojas }}</td>
+                                    <td class="text-center">
+                                        {% if subform.instance.pk %}
+                                            {{ subform.DELETE }}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="/?torneo={{ torneo.id }}" class="btn btn-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Guardar Resultado y Estadísticas</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
