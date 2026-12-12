@@ -1,0 +1,157 @@
+{% extends 'torneo/base.html' %}
+
+{% block content %}
+{% if torneo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="mb-0 fw-bold">{{ torneo.nombre }}</h2>
+        <small class="text-muted">Inicio: {{ torneo.fecha_inicio }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        {% if torneos.count > 1 %}
+        <form method="get" class="d-flex">
+            <select name="torneo" class="form-select form-select-sm" onchange="this.form.submit()">
+                {% for t in torneos %}
+                    <option value="{{ t.id }}" {% if t.id == torneo.id %}selected{% endif %}>{{ t.nombre }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        {% endif %}
+        <a href="{% url 'crear_partido' torneo.id %}" class="btn btn-success btn-sm">+ Agregar Partido Manual</a>
+    </div>
+</div>
+
+<!-- Pestañas de navegación -->
+<ul class="nav nav-tabs mb-4" id="torneoTabs" role="tablist">
+    <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#posiciones" type="button">Tabla de Posiciones</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#calendario" type="button">Calendario y Resultados</button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#goleadores" type="button">Goleadores</button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <!-- Tabla de Posiciones -->
+    <div class="tab-pane fade show active" id="posiciones">
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Equipo</th>
+                            <th class="text-center">PJ</th>
+                            <th class="text-center">PG</th>
+                            <th class="text-center">PE</th>
+                            <th class="text-center">PP</th>
+                            <th class="text-center">GF</th>
+                            <th class="text-center">GC</th>
+                            <th class="text-center">DG</th>
+                            <th class="text-center">PTS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fila in tabla %}
+                        <tr>
+                            <td class="fw-bold">{{ forloop.counter }}</td>
+                            <td>
+                                {% if fila.equipo.escudo %}
+                                    <img src="{{ fila.equipo.escudo.url }}" alt="" width="24" height="24" class="me-2 rounded-circle object-fit-cover">
+                                {% endif %}
+                                {{ fila.equipo.nombre }}
+                            </td>
+                            <td class="text-center">{{ fila.pj }}</td>
+                            <td class="text-center">{{ fila.pg }}</td>
+                            <td class="text-center">{{ fila.pe }}</td>
+                            <td class="text-center">{{ fila.pp }}</td>
+                            <td class="text-center">{{ fila.gf }}</td>
+                            <td class="text-center">{{ fila.gc }}</td>
+                            <td class="text-center">{{ fila.dg }}</td>
+                            <td class="text-center fw-bold table-active">{{ fila.pts }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="10" class="text-center py-4 text-muted">No hay equipos registrados en este torneo.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendario por Jornadas -->
+    <div class="tab-pane fade" id="calendario">
+        {% for num_jornada, partidos in jornadas.items %}
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-dark text-white fw-bold">Jornada {{ num_jornada }}</div>
+            <ul class="list-group list-group-flush">
+                {% for p in partidos %}
+                <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="flex-grow-1 text-end fw-semibold">{{ p.equipo_local.nombre }}</div>
+                    <div class="px-3 text-center">
+                        {% if p.jugado %}
+                            <span class="badge bg-primary fs-6">{{ p.goles_local }} - {{ p.goles_visitante }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary">vs</span>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1 fw-semibold">{{ p.equipo_visitante.nombre }}</div>
+                    <div>
+                        <a href="{% url 'registrar_resultado' p.id %}" class="btn btn-outline-primary btn-sm">
+                            {% if p.jugado %}Editar{% else %}Marcador{% endif %}
+                        </a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% empty %}
+        <div class="alert alert-info">Aún no hay partidos en el calendario. Puedes generarlos desde el Admin o agregarlos manualmente con el botón verde.</div>
+        {% endfor %}
+    </div>
+
+    <!-- Tabla de Goleadores -->
+    <div class="tab-pane fade" id="goleadores">
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Jugador</th>
+                            <th>Equipo</th>
+                            <th class="text-center">Goles</th>
+                            <th class="text-center">Asist.</th>
+                            <th class="text-center">TA</th>
+                            <th class="text-center">TR</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for g in goleadores %}
+                        <tr>
+                            <td class="fw-bold">{{ forloop.counter }}</td>
+                            <td>{{ g.jugador__nombre }}</td>
+                            <td>{{ g.jugador__equipo__nombre }}</td>
+                            <td class="text-center fw-bold">{{ g.total_goles }}</td>
+                            <td class="text-center">{{ g.total_asistencias }}</td>
+                            <td class="text-center">{{ g.total_amarillas }}</td>
+                            <td class="text-center">{{ g.total_rojas }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="7" class="text-center py-4 text-muted">Aún no hay goles individuales registrados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">
+    No hay torneos creados todavía. Entra al <a href="/admin/">Panel Admin</a> para crear el primero.
+</div>
+{% endif %}
+{% endblock %}
