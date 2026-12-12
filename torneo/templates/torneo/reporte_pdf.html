@@ -1,0 +1,216 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ titulo_reporte }} - {{ torneo.nombre }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'torneo/css/estilos.css' %}" rel="stylesheet">
+    <style>
+        @page {
+            size: letter;
+            margin: 1.2cm;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #212529;
+            font-size: 13px;
+        }
+        .hoja-reporte {
+            background: #ffffff;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 32px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            border-radius: 6px;
+        }
+        .jornada-bloque {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .salto-pagina {
+            page-break-before: always;
+            break-before: page;
+        }
+        @media print {
+            body {
+                background-color: #ffffff;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .hoja-reporte {
+                margin: 0;
+                padding: 0;
+                max-width: 100%;
+                box-shadow: none;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de acciones (oculta al imprimir o guardar PDF) -->
+    <div class="no-print bg-dark text-white py-2 px-3 sticky-top">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <a href="/?torneo={{ torneo.id }}" class="btn btn-outline-light btn-sm">← Volver</a>
+                <span class="small text-secondary d-none d-md-inline">|</span>
+                <div class="btn-group btn-group-sm">
+                    <a href="{% url 'reporte_imprimir' torneo.id 'posiciones' %}" class="btn {% if seccion == 'posiciones' %}btn-light{% else %}btn-outline-light{% endif %}">Posiciones</a>
+                    <a href="{% url 'reporte_imprimir' torneo.id 'calendario' %}" class="btn {% if seccion == 'calendario' %}btn-light{% else %}btn-outline-light{% endif %}">Calendario</a>
+                    <a href="{% url 'reporte_imprimir' torneo.id 'goleadores' %}" class="btn {% if seccion == 'goleadores' %}btn-light{% else %}btn-outline-light{% endif %}">Goleadores</a>
+                    <a href="{% url 'reporte_imprimir' torneo.id 'completo' %}" class="btn {% if seccion == 'completo' %}btn-light{% else %}btn-outline-light{% endif %}">Todo</a>
+                </div>
+            </div>
+            <button onclick="window.print()" class="btn btn-success btn-sm fw-semibold">
+                🖨️ Imprimir / Guardar en PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenido imprimible -->
+    <div class="hoja-reporte">
+
+<!-- Encabezado del documento -->
+        <div class="pb-3 mb-4 d-flex justify-content-between align-items-center" style="border-bottom: 3px solid #C5932C;">
+            <div class="d-flex align-items-center gap-3">
+                <img src="{% static 'torneo/img/logo_liga.jpg' %}" alt="Logo Liga" width="72" height="72" class="rounded-circle object-fit-cover">
+                <div>
+                    <div class="text-uppercase small fw-bold text-muted">Liga de Fútbol de Veteranos de Santa Elena Barillas</div>
+                    <h3 class="fw-bold mb-0">{{ torneo.nombre }}</h3>
+                    <h6 class="text-secondary mb-0">{{ titulo_reporte }}</h6>
+                </div>
+            </div>
+            <div class="text-end small text-muted">
+                <div>Generado: {{ fecha_generacion|date:"d/m/Y H:i" }}</div>
+                <div>Inicio del torneo: {{ torneo.fecha_inicio|date:"d/m/Y" }}</div>
+            </div>
+        </div>
+        
+        <!-- 1. TABLA DE POSICIONES -->
+        {% if seccion == 'posiciones' or seccion == 'completo' %}
+        <div class="mb-4">
+<h5 class="fw-bold mb-3 border-start border-4 border-success ps-2" style="color: #0B2D48;">Tabla de Posiciones</h5>
+            <table class="table table-bordered table-sm align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="text-center" style="width: 35px;">#</th>
+                        <th>Equipo</th>
+                        <th class="text-center">PJ</th>
+                        <th class="text-center">PG</th>
+                        <th class="text-center">PE</th>
+                        <th class="text-center">PP</th>
+                        <th class="text-center">GF</th>
+                        <th class="text-center">GC</th>
+                        <th class="text-center">DG</th>
+                        <th class="text-center">PTS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in tabla %}
+                    <tr>
+                        <td class="text-center fw-bold">{{ forloop.counter }}</td>
+                        <td>
+                            {% if fila.equipo.escudo %}
+                                <img src="{{ fila.equipo.escudo.url }}" alt="" width="20" height="20" class="me-2 rounded-circle object-fit-cover">
+                            {% endif %}
+                            {{ fila.equipo.nombre }}
+                        </td>
+                        <td class="text-center">{{ fila.pj }}</td>
+                        <td class="text-center">{{ fila.pg }}</td>
+                        <td class="text-center">{{ fila.pe }}</td>
+                        <td class="text-center">{{ fila.pp }}</td>
+                        <td class="text-center">{{ fila.gf }}</td>
+                        <td class="text-center">{{ fila.gc }}</td>
+                        <td class="text-center">{{ fila.dg }}</td>
+                        <td class="text-center fw-bold table-active">{{ fila.pts }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="10" class="text-center text-muted py-3">No hay equipos registrados.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 2. GOLEADORES -->
+        {% if seccion == 'goleadores' or seccion == 'completo' %}
+        <div class="mb-4 {% if seccion == 'completo' %}salto-pagina{% endif %}">
+<h5 class="fw-bold mb-3 border-start border-4 border-success ps-2" style="color: #0B2D48;">Tabla de Goleadores</h5>
+            <table class="table table-bordered table-sm align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th class="text-center" style="width: 35px;">#</th>
+                        <th>Jugador</th>
+                        <th>Equipo</th>
+                        <th class="text-center">Goles</th>
+                        <th class="text-center">Asist.</th>
+                        <th class="text-center">TA</th>
+                        <th class="text-center">TR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in goleadores %}
+                    <tr>
+                        <td class="text-center fw-bold">{{ forloop.counter }}</td>
+                        <td>{{ g.jugador__nombre }}</td>
+                        <td>{{ g.jugador__equipo__nombre }}</td>
+                        <td class="text-center fw-bold">{{ g.total_goles }}</td>
+                        <td class="text-center">{{ g.total_asistencias }}</td>
+                        <td class="text-center">{{ g.total_amarillas }}</td>
+                        <td class="text-center">{{ g.total_rojas }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-3">Aún no hay goles registrados.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- 3. CALENDARIO DE JUEGOS -->
+        {% if seccion == 'calendario' or seccion == 'completo' %}
+        <div class="{% if seccion == 'completo' %}salto-pagina{% endif %}">
+            <h5 class="fw-bold mb-3 border-start border-4 border-success ps-2" style="color: #0B2D48;">Calendario de Juegos</h5>
+            {% for num_jornada, partidos in jornadas.items %}
+            <div class="jornada-bloque mb-3">
+                <table class="table table-bordered table-sm align-middle mb-0">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th colspan="4">Jornada {{ num_jornada }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in partidos %}
+                        <tr>
+                            <td class="text-muted small" style="width: 130px;">
+                                {% if p.fecha %}{{ p.fecha|date:"d/m/Y H:i" }}{% else %}Por definir{% endif %}
+                            </td>
+                            <td class="text-end fw-semibold" style="width: 35%;">{{ p.equipo_local.nombre }}</td>
+                            <td class="text-center fw-bold" style="width: 90px;">
+                                {% if p.jugado %}
+                                    {{ p.goles_local }} - {{ p.goles_visitante }}
+                                {% else %}
+                                    vs
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold" style="width: 35%;">{{ p.equipo_visitante.nombre }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% empty %}
+            <p class="text-muted text-center py-3">No hay partidos registrados en el calendario.</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+</body>
+</html>

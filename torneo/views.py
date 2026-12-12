@@ -2,6 +2,7 @@ from collections import defaultdict
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 from django.db.models import Sum, Q
+from django.utils import timezone
 from .models import Torneo, Equipo, Partido
 from .services import obtener_tabla_posiciones, obtener_tabla_goleadores
 from .forms import PartidoManualForm, ResultadoForm, JugadorForm, EstadisticaFormSet
@@ -122,4 +123,43 @@ def detalle_equipo(request, equipo_id):
         'jugadores': jugadores,
         'partidos': partidos,
         'jugador_form': jugador_form,
+    })
+
+def reporte_imprimir(request, torneo_id, seccion='completo'):
+    torneo = get_object_or_404(Torneo, id=torneo_id)
+
+    secciones_validas = ['posiciones', 'calendario', 'goleadores', 'completo']
+    if seccion not in secciones_validas:
+        seccion = 'completo'
+
+    tabla = []
+    goleadores = []
+    jornadas = defaultdict(list)
+
+    if seccion in ['posiciones', 'completo']:
+        tabla = obtener_tabla_posiciones(torneo)
+
+    if seccion in ['calendario', 'completo']:
+        partidos = torneo.partidos.select_related('equipo_local', 'equipo_visitante').all()
+        for partido in partidos:
+            jornadas[partido.jornada].append(partido)
+
+    if seccion in ['goleadores', 'completo']:
+        goleadores = obtener_tabla_goleadores(torneo, limite=30)
+
+    titulos = {
+        'posiciones': 'Tabla de Posiciones',
+        'calendario': 'Calendario de Juegos y Resultados',
+        'goleadores': 'Tabla de Goleadores',
+        'completo': 'Reporte Completo del Torneo',
+    }
+
+    return render(request, 'torneo/reporte_pdf.html', {
+        'torneo': torneo,
+        'seccion': seccion,
+        'titulo_reporte': titulos[seccion],
+        'tabla': tabla,
+        'jornadas': dict(sorted(jornadas.items())),
+        'goleadores': goleadores,
+        'fecha_generacion': timezone.localtime(timezone.now()),
     })

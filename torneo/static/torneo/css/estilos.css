@@ -1,0 +1,79 @@
+:root {
+    --liga-azul: #0B2D48;
+    --liga-azul-hover: #071e31;
+    --liga-verde: #157A3B;
+    --liga-verde-hover: #0f5c2c;
+    --liga-dorado: #C5932C;
+}
+
+/* Barra de navegación */
+.navbar-liga {
+    background-color: var(--liga-azul) !important;
+    border-bottom: 4px solid var(--liga-verde);
+}
+
+/* Encabezados de tablas y tarjetas */
+.table-dark,
+.card-header.bg-dark {
+    background-color: var(--liga-azul) !important;
+    border-color: var(--liga-azul) !important;
+    color: #ffffff !important;
+}
+
+.table-dark th {
+    background-color: var(--liga-azul) !important;
+    border-bottom: 2px solid var(--liga-dorado) !important;
+}
+
+/* Pestañas (Tabs) */
+.nav-tabs .nav-link {
+    color: var(--liga-azul);
+    font-weight: 500;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--liga-verde) !important;
+    font-weight: 700;
+    border-top: 3px solid var(--liga-verde) !important;
+}
+
+/* Botones principales y de éxito */
+.btn-primary {
+    background-color: var(--liga-azul);
+    border-color: var(--liga-azul);
+}
+
+.btn-primary:hover {
+    background-color: var(--liga-azul-hover);
+    border-color: var(--liga-azul-hover);
+}
+
+.btn-outline-primary {
+    color: var(--liga-azul);
+    border-color: var(--liga-azul);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--liga-azul);
+    border-color: var(--liga-azul);
+}
+
+.btn-success {
+    background-color: var(--liga-verde);
+    border-color: var(--liga-verde);
+}
+
+.btn-success:hover {
+    background-color: var(--liga-verde-hover);
+    border-color: var(--liga-verde-hover);
+}
+
+/* Marcadores (Badges) */
+.badge.bg-primary {
+    background-color: var(--liga-azul) !important;
+}
+
+/* Resalte sutil en primer lugar de tablas */
+.table-hover tbody tr:first-child td:first-child {
+    color: var(--liga-dorado);
+}

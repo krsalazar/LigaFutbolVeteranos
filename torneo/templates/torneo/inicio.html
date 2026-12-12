@@ -17,7 +17,21 @@
             </select>
         </form>
         {% endif %}
+
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-dark btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                🖨️ Imprimir / PDF
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="{% url 'reporte_imprimir' torneo.id 'posiciones' %}" target="_blank">Tabla de Posiciones</a></li>
+                <li><a class="dropdown-item" href="{% url 'reporte_imprimir' torneo.id 'calendario' %}" target="_blank">Calendario de Juegos</a></li>
+                <li><a class="dropdown-item" href="{% url 'reporte_imprimir' torneo.id 'goleadores' %}" target="_blank">Tabla de Goleadores</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item fw-bold" href="{% url 'reporte_imprimir' torneo.id 'completo' %}" target="_blank">Reporte Completo (Todo)</a></li>
+            </ul>
+        </div>
         <a href="{% url 'crear_partido' torneo.id %}" class="btn btn-success btn-sm">+ Agregar Partido Manual</a>
+
     </div>
 </div>
 
